@@ -60,6 +60,20 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,.7fr);gap:2
 }
 @media(max-width:350px){.sliders{grid-template-columns:1fr}.sliderRow>div{flex-direction:row;align-items:center;justify-content:space-between}.cropNumber{width:auto;gap:5px}.cropNumber .cropStep{width:40px;min-width:40px}}
 
+/* iPhone Safari: 16px未満の数値入力による自動ズームを回避。画面横幅は viewport に収める */
+html{-webkit-text-size-adjust:100%;max-width:100%}
+body{max-width:100%;overflow-x:clip}
+.page{width:100%;min-width:0;max-width:1120px}
+main,.panel,.settings,.fieldgrid,.exportbox,.exportActions,.countline,.item,.previewPanel,.previewShell{min-width:0}
+.fieldgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.modalcard{min-width:0}
+.modalhead h2{min-width:0;overflow-wrap:anywhere}
+@media(max-width:790px){
+ .cropNumber input[type=number],.field select,.field input{font-size:16px}
+ .sliders,.sliderRow,.cropNumber{min-width:0}
+ .cropNumber input[type=number]{width:45px;min-width:0}
+ .page{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}
+}
 </style>
 </head>
 <body>
