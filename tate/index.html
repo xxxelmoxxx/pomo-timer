@@ -84,6 +84,13 @@ html,body,.page{touch-action:manipulation}
 .handle:active{cursor:grabbing}
 .batchButton{background:#eff7f4;border-color:#b7d3ca;color:#246451;white-space:normal}
 
+/* 8つの切り抜きハンドルを画像枠の内側へ置き、端で半分切れないようにする */
+.handle[data-dir=nw]{transform:translate(0,0)}
+.handle[data-dir=ne]{transform:translate(0,0)}
+.handle[data-dir=sw]{transform:translate(0,0)}
+.handle[data-dir=se]{transform:translate(0,0)}
+.handle[data-dir=n],.handle[data-dir=s]{transform:translate(-50%,0)}
+.handle[data-dir=w],.handle[data-dir=e]{transform:translate(0,-50%)}
 /* プレビュー上のテキスト編集とドラッグ配置 */
 .textTools{border:1px solid #dce5e7;border-radius:12px;background:#fff;padding:13px;margin:0 0 13px;min-width:0}
 .textToolHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
