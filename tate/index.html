@@ -83,6 +83,23 @@ html,body,.page{touch-action:manipulation}
 .handle::before{content:'';display:block;width:17px;height:17px;border:3px solid #fff;background:#2d7c7e;border-radius:5px;box-shadow:0 2px 7px #0007;pointer-events:none}
 .handle:active{cursor:grabbing}
 .batchButton{background:#eff7f4;border-color:#b7d3ca;color:#246451;white-space:normal}
+
+/* プレビュー上のテキスト編集とドラッグ配置 */
+.textTools{border:1px solid #dce5e7;border-radius:12px;background:#fff;padding:13px;margin:0 0 13px;min-width:0}
+.textToolHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.textToolHead h3{font-size:14px;margin:0;line-height:1.4}
+.textTools .hint{margin:9px 0}
+.textFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.textFields label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#51646a;font-weight:650;min-width:0}
+.textFields .textWide{grid-column:1/-1}
+.textFields input,.textFields textarea,.textFields select{display:block;min-width:0;width:100%;border:1px solid #cfdadc;border-radius:8px;padding:8px;background:#fff;color:#202936;font:inherit;font-size:16px}
+.textFields textarea{resize:vertical;line-height:1.45}
+.textFields input[type=color]{height:39px;padding:4px}
+.previewStack{position:relative}
+.textOverlay{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:visible}
+.overlayText{position:absolute;display:block;white-space:pre;line-height:1.25;font-weight:700;cursor:move;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.overlayText.active{outline:1px dashed #26b6aa;outline-offset:3px}
+@media(max-width:790px){.textTools{padding:10px}.textToolHead{align-items:start;flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -101,7 +118,21 @@ html,body,.page{touch-action:manipulation}
   <div class="settings"><h2>③ 出力設定</h2><div class="fieldgrid"><div class="field"><label for="widthSelect" id="dimensionLabel">出力の横幅</label><select id="widthSelect"><option value="720">720px（軽量）</option><option value="1080" selected>1080px（標準）</option><option value="1440">1440px（高画質）</option><option value="2048">2048px（高精細）</option></select></div><div class="field"><label for="gapInput">写真の間隔</label><select id="gapInput"><option value="0" selected>0px（隙間なし）</option><option value="8">8px</option><option value="20">20px</option><option value="40">40px</option></select></div></div>
    <div class="exportbox"><div class="exportActions"><button class="button primary" id="shareBtn" type="button" disabled>共有メニューを開く</button><button class="button" id="exportBtn" type="button" disabled>PNGをダウンロード</button></div><p class="muted" id="sizeInfo">画像を追加すると保存できます</p></div><p class="state" id="status" role="status"></p></div>
 </section>
-<aside class="panel previewPanel"><div class="sectiontop"><h2>完成イメージ</h2><span class="muted" id="previewCount">自動プレビュー</span></div><div class="previewShell"><div class="previewEmpty" id="previewEmpty"><span>▤</span>画像がここに縦につながります</div><div class="previewScroll" id="previewScroll" hidden><div class="previewStack" id="previewStack"></div></div></div><p class="hint" id="previewHint">プレビューは縮小表示です。保存時には指定した横幅のPNG画像を作成します。</p><div class="tips"><b>使い方</b>：写真を追加 → 各写真の「切り抜く」から上下左右を調整 → ↑↓で並び替え → 縦・横を選択 → 共有またはPNG保存。<br>※写真はネットに送信されません。処理を終了すると編集内容は消えます。</div></aside>
+<aside class="panel previewPanel"><div class="sectiontop"><h2>完成イメージ</h2><span class="muted" id="previewCount">自動プレビュー</span></div><div class="textTools">
+<div class="textToolHead"><h3>④ 完成画像に文字を入れる</h3><button class="button tiny" type="button" id="addText" disabled>＋ 文字を追加</button></div>
+<div id="textEditor" hidden>
+<p class="hint">プレビュー上の文字を指で動かして位置を変更できます。文字はPNGにも反映されます。</p>
+<div class="textFields">
+<label class="textWide">入力する文字<textarea id="textContent" maxlength="300" rows="2" placeholder="文字を入力"></textarea></label>
+<label class="textWide">編集する文字<select id="textSelect" aria-label="編集対象の文字"></select></label>
+<label>フォント<select id="textFont"><option value="sans">ゴシック体</option><option value="serif">明朝体</option><option value="mono">等幅フォント</option></select></label>
+<label>サイズ（px）<input id="textSize" type="number" inputmode="numeric" min="12" max="240" step="2" value="48"></label>
+<label>文字色<input id="textColor" type="color" value="#ffffff"></label>
+<label>外枠色<input id="textStroke" type="color" value="#000000"></label>
+<label>外枠の太さ<select id="textOutline"><option value="0">なし</option><option value="1">1px</option><option value="2" selected>2px</option><option value="4">4px</option><option value="6">6px</option><option value="8">8px</option></select></label>
+</div>
+<button type="button" class="button tiny danger" id="deleteText">選択中の文字を削除</button>
+</div></div><div class="previewShell"><div class="previewEmpty" id="previewEmpty"><span>▤</span>画像がここに縦につながります</div><div class="previewScroll" id="previewScroll" hidden><div class="previewStack" id="previewStack"><div class="textOverlay" id="textOverlay"></div></div></div></div><p class="hint" id="previewHint">プレビューは縮小表示です。保存時には指定した横幅のPNG画像を作成します。</p><div class="tips"><b>使い方</b>：写真を追加 → 各写真の「切り抜く」から上下左右を調整 → ↑↓で並び替え → 縦・横を選択 → 共有またはPNG保存。<br>※写真はネットに送信されません。処理を終了すると編集内容は消えます。</div></aside>
 </main>
 <footer>たてつなぎ / ブラウザだけで使える個人用画像結合ツール</footer>
 </div>
@@ -113,10 +144,11 @@ html,body,.page{touch-action:manipulation}
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const elements={input:$('fileInput'),drop:$('dropZone'),photos:$('photos'),preview:$('previewStack'),empty:$('previewEmpty'),previewScroll:$('previewScroll'),previewHint:$('previewHint'),dimensionLabel:$('dimensionLabel'),verticalTab:$('modeVertical'),horizontalTab:$('modeHorizontal'),count:$('countLabel'),clear:$('clearBtn'),export:$('exportBtn'),share:$('shareBtn'),previewCount:$('previewCount'),status:$('status'),size:$('sizeInfo'),width:$('widthSelect'),gap:$('gapInput'),modal:$('editorModal'),stage:$('editorStage'),box:$('cropBox'),editorImage:$('editorImage')};
+const elements={input:$('fileInput'),drop:$('dropZone'),photos:$('photos'),preview:$('previewStack'),empty:$('previewEmpty'),previewScroll:$('previewScroll'),previewHint:$('previewHint'),dimensionLabel:$('dimensionLabel'),verticalTab:$('modeVertical'),horizontalTab:$('modeHorizontal'),count:$('countLabel'),clear:$('clearBtn'),export:$('exportBtn'),share:$('shareBtn'),previewCount:$('previewCount'),status:$('status'),size:$('sizeInfo'),width:$('widthSelect'),gap:$('gapInput'),modal:$('editorModal'),stage:$('editorStage'),box:$('cropBox'),editorImage:$('editorImage'),textOverlay:$('textOverlay'),addText:$('addText'),textEditor:$('textEditor'),textSelect:$('textSelect'),textContent:$('textContent'),textFont:$('textFont'),textSize:$('textSize'),textColor:$('textColor'),textStroke:$('textStroke'),textOutline:$('textOutline'),deleteText:$('deleteText')};
 let items=[],nextId=1,activeId=null,draft=null,pointer=null,lastFocus=null;
 let direction='vertical',verticalSize=1080,horizontalSize=540;
 let outputBlob=null,outputFilename='',outputVersion=0;
+let textLayers=[],nextTextId=1,activeTextId=null,textDrag=null;
 function invalidateOutput(){outputVersion++;outputBlob=null;outputFilename='';}
 const isCropped=c=>Math.abs(c.x)>.00001||Math.abs(c.y)>.00001||Math.abs(c.w-1)>.00001||Math.abs(c.h-1)>.00001;
 const copyCrop=c=>({...c});
@@ -129,7 +161,108 @@ function getDims(item){return {width:Math.max(1,Math.round(item.image.naturalWid
 function drawCrop(ctx,img,crop,x,y,w,h){const sx=img.naturalWidth*crop.x,sy=img.naturalHeight*crop.y,sw=img.naturalWidth*crop.w,sh=img.naturalHeight*crop.h;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);}
 function buildThumb(canvas,item){const {width,height}=getDims(item);const scale=Math.min(78/width,85/height);canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));const ctx=canvas.getContext('2d');if(ctx)drawCrop(ctx,item.image,item.crop,0,0,canvas.width,canvas.height);}
 function button(label,classes,click,disabled=false){const b=document.createElement('button');b.type='button';b.className=classes;b.textContent=label;b.disabled=disabled;b.addEventListener('click',click);return b;}
-function renderPhotos(){elements.photos.replaceChildren();items.forEach((item,index)=>{const card=document.createElement('div');card.className='item';const thumb=document.createElement('div');thumb.className='thumb';const canvas=document.createElement('canvas');buildThumb(canvas,item);thumb.append(canvas);const content=document.createElement('div');const head=document.createElement('div');head.className='itemhead';const names=document.createElement('div');const title=document.createElement('div');title.className='fname';const num=document.createElement('span');num.className='itemnum';num.textContent=index+1;title.append(num,document.createTextNode(item.name));names.append(title);const dims=getDims(item);const details=document.createElement('div');details.className='meta';details.textContent=`切り抜き後のサイズ：${dims.width} × ${dims.height}px`;names.append(details);if(isCropped(item.crop)){const badge=document.createElement('span');badge.className='cropBadge';badge.textContent='✓ トリミング済み';names.append(badge);}const sorts=document.createElement('div');sorts.className='sort';sorts.append(button('↑','',()=>move(index,-1),index===0),button('↓','',()=>move(index,1),index===items.length-1));head.append(names,sorts);const actions=document.createElement('div');actions.className='actions';actions.append(button('✂ 切り抜く','button tiny',()=>openEditor(item.id)),button('⇢ 後ろ全部に適用','button tiny batchButton',()=>applyCropToFollowing(item.id),index===items.length-1),button('削除','button tiny danger',()=>remove(item.id)));content.append(head,actions);card.append(thumb,content);elements.photos.append(card);});elements.count.textContent=`（${items.length}枚）`;elements.clear.disabled=elements.export.disabled=elements.share.disabled=items.length===0;}
+
+const fonts={
+ sans:'-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif',
+ serif:'"Hiragino Mincho ProN","Yu Mincho",serif',
+ mono:'ui-monospace,"SFMono-Regular",Menlo,monospace'
+};
+function drawTextLayers(ctx,width,height){
+ ctx.save();
+ for(const t of textLayers){
+  if(!t.text.trim())continue;
+  ctx.font=`700 ${t.size}px ${fonts[t.font]||fonts.sans}`;
+  ctx.textBaseline='top';ctx.textAlign='left';ctx.lineJoin='round';
+  ctx.fillStyle=t.color;ctx.strokeStyle=t.stroke;ctx.lineWidth=t.outline*2;
+  const lines=t.text.split('\n');
+  lines.forEach((line,i)=>{
+   const x=t.x*width,y=t.y*height+i*t.size*1.25;
+   if(t.outline>0)ctx.strokeText(line,x,y);
+   ctx.fillText(line,x,y);
+  });
+ }
+ ctx.restore();
+}
+function activeText(){return textLayers.find(t=>t.id===activeTextId)||null;}
+function syncTextControls(){
+ const selected=activeText();
+ elements.textEditor.hidden=!selected;
+ elements.textSelect.replaceChildren(...textLayers.map((t,i)=>new Option(`${i+1}: ${(t.text||'（空白）').slice(0,20)}`,String(t.id))));
+ if(!selected)return;
+ elements.textSelect.value=String(selected.id);
+ elements.textContent.value=selected.text;
+ elements.textFont.value=selected.font;
+ elements.textSize.value=String(selected.size);
+ elements.textColor.value=selected.color;
+ elements.textStroke.value=selected.stroke;
+ elements.textOutline.value=String(selected.outline);
+}
+function addText(){
+ if(!items.length)return;
+ if(textLayers.length>=12){status('文字は最大12個まで追加できます。');return;}
+ const t={id:nextTextId++,text:'テキスト',font:'sans',size:48,color:'#ffffff',stroke:'#000000',outline:2,x:.07,y:.035};
+ textLayers.push(t);activeTextId=t.id;
+ invalidateOutput();syncTextControls();renderTextOverlays();
+ status('文字を追加しました。プレビューの文字をドラッグして好きな位置へ移動できます。',true);
+}
+function selectText(id){
+ if(!textLayers.some(t=>t.id===id))return;
+ activeTextId=id;syncTextControls();renderTextOverlays();
+}
+function modifyText(field,value){
+ const t=activeText();if(!t)return;
+ t[field]=value;invalidateOutput();
+ if(field==='text')elements.textSelect.options[elements.textSelect.selectedIndex].textContent=`${textLayers.indexOf(t)+1}: ${(t.text||'（空白）').slice(0,20)}`;
+ renderTextOverlays();
+}
+function removeText(){
+ const index=textLayers.findIndex(t=>t.id===activeTextId);
+ if(index<0)return;
+ textLayers.splice(index,1);
+ activeTextId=textLayers[index]?.id??textLayers[index-1]?.id??null;
+ invalidateOutput();syncTextControls();renderTextOverlays();
+}
+function renderTextOverlays(){
+ const overlay=elements.textOverlay;overlay.replaceChildren();
+ if(!items.length||!textLayers.length||!overlay.isConnected)return;
+ const {width,height}=outputDimensions(),rect=overlay.getBoundingClientRect();
+ if(!rect.width||!rect.height||!width||!height)return;
+ const scale=direction==='vertical'?rect.width/width:rect.height/height;
+ for(const t of textLayers){
+  const label=document.createElement('div');
+  label.className='overlayText'+(t.id===activeTextId?' active':'');
+  label.textContent=t.text||'文字を入力';
+  label.style.left=`${t.x*100}%`;label.style.top=`${t.y*100}%`;
+  label.style.fontFamily=fonts[t.font]||fonts.sans;
+  label.style.fontSize=`${Math.max(1,t.size*scale)}px`;
+  label.style.color=t.color;
+  label.style.webkitTextStroke=t.outline?`${t.outline*2*scale}px ${t.stroke}`:'0px';
+  label.style.paintOrder='stroke fill';
+  label.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   e.preventDefault();e.stopPropagation();
+   activeTextId=t.id;syncTextControls();
+   for(const el of overlay.children)el.classList.toggle('active',el===label);
+   textDrag={id:e.pointerId,textId:t.id,startX:e.clientX,startY:e.clientY,baseX:t.x,baseY:t.y,rect:overlay.getBoundingClientRect(),label};
+   try{label.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  label.addEventListener('pointermove',e=>{
+   if(!textDrag||textDrag.id!==e.pointerId||textDrag.textId!==t.id)return;
+   e.preventDefault();e.stopPropagation();
+   const r=textDrag.rect;
+   const maxX=Math.max(0,1-label.offsetWidth/r.width),maxY=Math.max(0,1-label.offsetHeight/r.height);
+   t.x=clamp(textDrag.baseX+(e.clientX-textDrag.startX)/r.width,0,maxX);
+   t.y=clamp(textDrag.baseY+(e.clientY-textDrag.startY)/r.height,0,maxY);
+   label.style.left=`${t.x*100}%`;label.style.top=`${t.y*100}%`;
+   invalidateOutput();
+  });
+  const stop=e=>{if(textDrag?.id===e.pointerId&&textDrag?.textId===t.id)textDrag=null;};
+  label.addEventListener('pointerup',stop);label.addEventListener('pointercancel',stop);
+  overlay.append(label);
+ }
+}
+
+function renderPhotos(){elements.photos.replaceChildren();items.forEach((item,index)=>{const card=document.createElement('div');card.className='item';const thumb=document.createElement('div');thumb.className='thumb';const canvas=document.createElement('canvas');buildThumb(canvas,item);thumb.append(canvas);const content=document.createElement('div');const head=document.createElement('div');head.className='itemhead';const names=document.createElement('div');const title=document.createElement('div');title.className='fname';const num=document.createElement('span');num.className='itemnum';num.textContent=index+1;title.append(num,document.createTextNode(item.name));names.append(title);const dims=getDims(item);const details=document.createElement('div');details.className='meta';details.textContent=`切り抜き後のサイズ：${dims.width} × ${dims.height}px`;names.append(details);if(isCropped(item.crop)){const badge=document.createElement('span');badge.className='cropBadge';badge.textContent='✓ トリミング済み';names.append(badge);}const sorts=document.createElement('div');sorts.className='sort';sorts.append(button('↑','',()=>move(index,-1),index===0),button('↓','',()=>move(index,1),index===items.length-1));head.append(names,sorts);const actions=document.createElement('div');actions.className='actions';actions.append(button('✂ 切り抜く','button tiny',()=>openEditor(item.id)),button('⇢ 後ろ全部に適用','button tiny batchButton',()=>applyCropToFollowing(item.id),index===items.length-1),button('削除','button tiny danger',()=>remove(item.id)));content.append(head,actions);card.append(thumb,content);elements.photos.append(card);});elements.count.textContent=`（${items.length}枚）`;elements.clear.disabled=elements.export.disabled=elements.share.disabled=items.length===0;elements.addText.disabled=items.length===0;}
 function buildPreview(){
  elements.preview.replaceChildren();const has=items.length>0,horizontal=direction==='horizontal';
  elements.empty.hidden=has;elements.previewScroll.hidden=!has;
@@ -152,7 +285,7 @@ function buildPreview(){
    elements.preview.append(bar);
   }
  });
- const plan=outputDimensions();elements.size.textContent=`保存予定：${plan.width.toLocaleString()} × ${plan.height.toLocaleString()}px`;
+ const plan=outputDimensions();elements.size.textContent=`保存予定：${plan.width.toLocaleString()} × ${plan.height.toLocaleString()}px`;elements.preview.append(elements.textOverlay);renderTextOverlays();
 }
 function render(){invalidateOutput();renderPhotos();buildPreview();}
 function setDirection(next){
@@ -196,6 +329,7 @@ async function preparePNG(){
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('画像処理機能を利用できません');
   ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   let pos=0;for(const item of items){if(direction==='vertical'){const h=itemLength(item,width);drawCrop(ctx,item.image,item.crop,0,pos,width,h);pos+=h+gap;}else{const w=itemLength(item,height);drawCrop(ctx,item.image,item.crop,pos,0,w,height);pos+=w+gap;}}
+   drawTextLayers(ctx,width,height);
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNGを作成できませんでした')),'image/png'));
   if(version!==outputVersion)throw Error('画像の作成中に編集内容が変更されました。もう一度実行してください');
   outputBlob=blob;outputFilename=makeFilename();return blob;
@@ -336,6 +470,26 @@ $('reusePreviousCrop').addEventListener('click',reusePreviousCrop);
  });
 });
 elements.stage.addEventListener('pointerdown',pointerDown);elements.stage.addEventListener('pointermove',pointerMove);elements.stage.addEventListener('pointerup',pointerUp);elements.stage.addEventListener('pointercancel',pointerUp);
+
+elements.addText.addEventListener('click',addText);
+elements.deleteText.addEventListener('click',removeText);
+elements.textSelect.addEventListener('change',()=>selectText(Number(elements.textSelect.value)));
+elements.textContent.addEventListener('input',()=>modifyText('text',elements.textContent.value));
+elements.textFont.addEventListener('change',()=>modifyText('font',elements.textFont.value));
+elements.textColor.addEventListener('input',()=>modifyText('color',elements.textColor.value));
+elements.textStroke.addEventListener('input',()=>modifyText('stroke',elements.textStroke.value));
+elements.textOutline.addEventListener('change',()=>modifyText('outline',Number(elements.textOutline.value)));
+elements.textSize.addEventListener('input',()=>{
+ const n=Number(elements.textSize.value);
+ if(Number.isFinite(n)&&n>=12&&n<=240)modifyText('size',n);
+});
+elements.textSize.addEventListener('change',()=>{
+ const t=activeText();if(!t)return;
+ const n=Number(elements.textSize.value);
+ modifyText('size',Number.isFinite(n)?clamp(Math.round(n),12,240):t.size);
+ elements.textSize.value=String(activeText().size);
+});
+window.addEventListener('resize',()=>{if(items.length)renderTextOverlays();});
 render();
 })();
 </script>
