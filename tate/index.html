@@ -107,6 +107,24 @@ html,body,.page{touch-action:manipulation}
 .overlayText{position:absolute;display:block;white-space:pre;line-height:1.25;font-weight:700;cursor:move;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .overlayText.active{outline:1px dashed #26b6aa;outline-offset:3px}
 @media(max-width:790px){.textTools{padding:10px}.textToolHead{align-items:start;flex-wrap:wrap}}
+
+
+/* 自動分割モード：既存の手動編集・共有は維持 */
+.batchSettings{border:1px solid #c8ddda;background:#f6faf9;border-radius:13px;padding:15px;margin:16px 0}
+.batchToggle{display:flex;gap:11px;align-items:flex-start;cursor:pointer;font-size:14px;color:#254c4f;line-height:1.5}
+.batchToggle input{width:21px;height:21px;flex-shrink:0;accent-color:#287477;margin:1px 0 0}
+.batchToggle small{display:block;color:#697e82;font-size:12px;margin-top:3px}
+#batchControls{padding-top:14px}
+.batchCheck{justify-content:center}.batchCheck label{font-weight:600;display:flex;align-items:center;gap:9px;line-height:1.5}
+.batchCheck input{width:20px;height:20px;accent-color:#287477;flex-shrink:0}
+.batchCropTools{border:1px solid #e0e9e8;padding:12px;border-radius:10px;background:#fff}
+.batchCropTools>label{display:block;color:#45535a;font-size:12px;font-weight:700;margin-bottom:7px}
+.batchCropTools select{width:100%;max-width:100%;border:1px solid #d3dedc;border-radius:8px;padding:9px;font-size:16px;background:#fff;color:#243036}
+.batchCropActions,.batchExportActions{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px}
+.batchExportActions .button{white-space:normal;min-height:44px}
+.batchSummary{font-size:13px;line-height:1.65;color:#255b57;font-weight:700;margin:14px 0 9px;overflow-wrap:anywhere}
+#batchControls .hint{margin:7px 0 0}
+@media(max-width:790px){.batchSettings{padding:12px}.batchExportActions .button{flex:1 1 135px}.batchCropActions .button{flex:1 1 120px}#batchCount{font-size:16px}}
 </style>
 </head>
 <body>
@@ -123,6 +141,27 @@ html,body,.page{touch-action:manipulation}
   <div class="countline"><strong>② 並び順とトリミング <span class="muted" id="countLabel">（0枚）</span></strong><button class="button ghost tiny" id="clearBtn" type="button" disabled>すべて削除</button></div>
   <div id="photos" class="photos" aria-live="polite"></div>
   <div class="settings"><h2>③ 出力設定</h2><div class="fieldgrid"><div class="field"><label for="widthSelect" id="dimensionLabel">出力の横幅</label><select id="widthSelect"><option value="720">720px（軽量）</option><option value="1080" selected>1080px（標準）</option><option value="1440">1440px（高画質）</option><option value="2048">2048px（高精細）</option></select></div><div class="field"><label for="gapInput">写真の間隔</label><select id="gapInput"><option value="0" selected>0px（隙間なし）</option><option value="8">8px</option><option value="20">20px</option><option value="40">40px</option></select></div></div>
+   <div class="batchSettings">
+    <label class="batchToggle"><input type="checkbox" id="batchToggle"><span><strong>自動分割してまとめて保存（ZIP）</strong><small>写真を順番に区切り、グループごとに縦長PNGを作成します。</small></span></label>
+    <div id="batchControls" hidden>
+      <div class="fieldgrid">
+        <div class="field"><label for="batchCount">1グループの写真枚数</label><input id="batchCount" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>
+        <div class="field batchCheck"><label><input id="batchRemainder" type="checkbox" checked>最後の端数も作成</label></div>
+      </div>
+      <div class="batchCropTools">
+        <label for="batchCropSource">一括トリミングの適用元</label>
+        <select id="batchCropSource" aria-label="一括適用する写真"></select>
+        <div class="batchCropActions">
+          <button class="button tiny" type="button" id="batchApplyAll" disabled>全画像に適用</button>
+          <button class="button tiny" type="button" id="batchApplyGroup" disabled>同じグループに適用</button>
+        </div>
+        <p class="hint">選択した写真のトリミング割合をコピーします。実行前に確認します。</p>
+      </div>
+      <p class="batchSummary" id="batchSummary">写真を追加すると分割数を表示します。</p>
+      <div class="batchExportActions"><button class="button primary" id="batchExport" type="button" disabled>ZIPを作成する</button><button class="button" id="batchDownload" type="button" hidden>作成済みZIPを保存</button></div>
+      <p class="hint">ZIP内のPNGは連番です。iPhoneでは「ファイル」アプリのダウンロードに保存できます。文字入れは各グループの同じ位置に反映します。大容量の処理は端末の空きメモリに左右されます。</p>
+    </div>
+   </div>
    <div class="exportbox"><div class="exportActions"><button class="button primary" id="shareBtn" type="button" disabled>共有メニューを開く</button><button class="button" id="exportBtn" type="button" disabled>PNGをダウンロード</button></div><p class="muted" id="sizeInfo">画像を追加すると保存できます</p></div><p class="state" id="status" role="status"></p></div>
 </section>
 <aside class="panel previewPanel"><div class="sectiontop"><h2>完成イメージ</h2><span class="muted" id="previewCount">自動プレビュー</span></div><div class="textTools">
@@ -139,7 +178,7 @@ html,body,.page{touch-action:manipulation}
 <label>外枠の太さ<select id="textOutline"><option value="0">なし</option><option value="1">1px</option><option value="2" selected>2px</option><option value="4">4px</option><option value="6">6px</option><option value="8">8px</option></select></label>
 </div>
 <button type="button" class="button tiny danger" id="deleteText">選択中の文字を削除</button>
-</div></div><div class="previewShell"><div class="previewEmpty" id="previewEmpty"><span>▤</span>画像がここに縦につながります</div><div class="previewScroll" id="previewScroll" hidden><div class="previewStack" id="previewStack"><div class="textOverlay" id="textOverlay"></div></div></div></div><p class="hint" id="previewHint">プレビューは縮小表示です。保存時には指定した横幅のPNG画像を作成します。</p><div class="tips"><b>使い方</b>：写真を追加 → 各写真の「切り抜く」から上下左右を調整 → ↑↓で並び替え → 縦・横を選択 → 共有またはPNG保存。<br>※写真はネットに送信されません。処理を終了すると編集内容は消えます。</div></aside>
+</div></div><div class="previewShell"><div class="previewEmpty" id="previewEmpty"><span>▤</span>画像がここに縦につながります</div><div class="previewScroll" id="previewScroll" hidden><div class="previewStack" id="previewStack"><div class="textOverlay" id="textOverlay"></div></div></div></div><p class="hint" id="previewHint">プレビューは縮小表示です。保存時には指定した横幅のPNG画像を作成します。</p><div class="tips"><b>使い方</b>：写真を追加 → 各写真の「切り抜く」から上下左右を調整 → ↑↓で並び替え → 縦・横を選択 → 共有またはPNG保存。<br>※自動分割モードは5枚ごとなどの単位でZIPに一括保存できます。写真はネットに送信されません。処理を終了すると編集内容は消えます。</div></aside>
 </main>
 <footer>たてつなぎ / ブラウザだけで使える個人用画像結合ツール</footer>
 </div>
@@ -151,12 +190,17 @@ html,body,.page{touch-action:manipulation}
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const elements={input:$('fileInput'),drop:$('dropZone'),photos:$('photos'),preview:$('previewStack'),empty:$('previewEmpty'),previewScroll:$('previewScroll'),previewHint:$('previewHint'),dimensionLabel:$('dimensionLabel'),verticalTab:$('modeVertical'),horizontalTab:$('modeHorizontal'),count:$('countLabel'),clear:$('clearBtn'),export:$('exportBtn'),share:$('shareBtn'),previewCount:$('previewCount'),status:$('status'),size:$('sizeInfo'),width:$('widthSelect'),gap:$('gapInput'),modal:$('editorModal'),stage:$('editorStage'),box:$('cropBox'),editorImage:$('editorImage'),textOverlay:$('textOverlay'),addText:$('addText'),textEditor:$('textEditor'),textSelect:$('textSelect'),textContent:$('textContent'),textFont:$('textFont'),textSize:$('textSize'),textColor:$('textColor'),textStroke:$('textStroke'),textOutline:$('textOutline'),deleteText:$('deleteText')};
+const elements={input:$('fileInput'),drop:$('dropZone'),photos:$('photos'),preview:$('previewStack'),empty:$('previewEmpty'),previewScroll:$('previewScroll'),previewHint:$('previewHint'),dimensionLabel:$('dimensionLabel'),verticalTab:$('modeVertical'),horizontalTab:$('modeHorizontal'),count:$('countLabel'),clear:$('clearBtn'),export:$('exportBtn'),share:$('shareBtn'),previewCount:$('previewCount'),status:$('status'),size:$('sizeInfo'),width:$('widthSelect'),gap:$('gapInput'),modal:$('editorModal'),stage:$('editorStage'),box:$('cropBox'),editorImage:$('editorImage'),textOverlay:$('textOverlay'),addText:$('addText'),textEditor:$('textEditor'),textSelect:$('textSelect'),textContent:$('textContent'),textFont:$('textFont'),textSize:$('textSize'),textColor:$('textColor'),textStroke:$('textStroke'),textOutline:$('textOutline'),deleteText:$('deleteText'),batchToggle:$('batchToggle'),batchControls:$('batchControls'),batchCount:$('batchCount'),batchRemainder:$('batchRemainder'),batchCropSource:$('batchCropSource'),batchApplyAll:$('batchApplyAll'),batchApplyGroup:$('batchApplyGroup'),batchSummary:$('batchSummary'),batchExport:$('batchExport'),batchDownload:$('batchDownload')};
 let items=[],nextId=1,activeId=null,draft=null,pointer=null,lastFocus=null;
 let direction='vertical',verticalSize=1080,horizontalSize=540;
 let outputBlob=null,outputFilename='',outputVersion=0;
 let textLayers=[],nextTextId=1,activeTextId=null,textDrag=null;
-function invalidateOutput(){outputVersion++;outputBlob=null;outputFilename='';}
+let zipBlob=null,zipFilename='',batchBusy=false;
+const isBatchMode=()=>elements.batchToggle.checked;
+function invalidateOutput(){
+ outputVersion++;outputBlob=null;outputFilename='';zipBlob=null;zipFilename='';
+ if(elements.batchDownload)elements.batchDownload.hidden=true;
+}
 const isCropped=c=>Math.abs(c.x)>.00001||Math.abs(c.y)>.00001||Math.abs(c.w-1)>.00001||Math.abs(c.h-1)>.00001;
 const copyCrop=c=>({...c});
 const fullCrop=()=>({x:0,y:0,w:1,h:1});
@@ -164,8 +208,14 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const round=v=>Math.round(v*10)/10;
 const status=(s='',ok=false)=>{elements.status.textContent=s;elements.status.className='state'+(ok?' ok':'');};
 const filename=(name)=>name.replace(/\.[^.]+$/,'');
-function getDims(item){return {width:Math.max(1,Math.round(item.image.naturalWidth*item.crop.w)),height:Math.max(1,Math.round(item.image.naturalHeight*item.crop.h))};}
-function drawCrop(ctx,img,crop,x,y,w,h){const sx=img.naturalWidth*crop.x,sy=img.naturalHeight*crop.y,sw=img.naturalWidth*crop.w,sh=img.naturalHeight*crop.h;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);}
+function getDims(item) {
+ return {width:Math.max(1,Math.round(item.sourceWidth*item.crop.w)),height:Math.max(1,Math.round(item.sourceHeight*item.crop.h))};
+}
+function drawCrop(ctx,img,crop,x,y,w,h) {
+ const originalW=img.naturalWidth||img.width,originalH=img.naturalHeight||img.height;
+ if(!originalW||!originalH)throw Error('描画元の画像が読み込まれていません');
+ ctx.drawImage(img,originalW*crop.x,originalH*crop.y,originalW*crop.w,originalH*crop.h,x,y,w,h);
+}
 function buildThumb(canvas,item){const {width,height}=getDims(item);const scale=Math.min(78/width,85/height);canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));const ctx=canvas.getContext('2d');if(ctx)drawCrop(ctx,item.image,item.crop,0,0,canvas.width,canvas.height);}
 function button(label,classes,click,disabled=false){const b=document.createElement('button');b.type='button';b.className=classes;b.textContent=label;b.disabled=disabled;b.addEventListener('click',click);return b;}
 
@@ -232,7 +282,7 @@ function removeText(){
 function renderTextOverlays(){
  const overlay=elements.textOverlay;overlay.replaceChildren();
  if(!items.length||!textLayers.length||!overlay.isConnected)return;
- const {width,height}=outputDimensions(),rect=overlay.getBoundingClientRect();
+ const {width,height}=outputDimensions(isBatchMode()?(getBatchGroups()[0]||[]):items),rect=overlay.getBoundingClientRect();
  if(!rect.width||!rect.height||!width||!height)return;
  const scale=direction==='vertical'?rect.width/width:rect.height/height;
  for(const t of textLayers){
@@ -269,34 +319,115 @@ function renderTextOverlays(){
  }
 }
 
-function renderPhotos(){elements.photos.replaceChildren();items.forEach((item,index)=>{const card=document.createElement('div');card.className='item';const thumb=document.createElement('div');thumb.className='thumb';const canvas=document.createElement('canvas');buildThumb(canvas,item);thumb.append(canvas);const content=document.createElement('div');const head=document.createElement('div');head.className='itemhead';const names=document.createElement('div');const title=document.createElement('div');title.className='fname';const num=document.createElement('span');num.className='itemnum';num.textContent=index+1;title.append(num,document.createTextNode(item.name));names.append(title);const dims=getDims(item);const details=document.createElement('div');details.className='meta';details.textContent=`切り抜き後のサイズ：${dims.width} × ${dims.height}px`;names.append(details);if(isCropped(item.crop)){const badge=document.createElement('span');badge.className='cropBadge';badge.textContent='✓ トリミング済み';names.append(badge);}const sorts=document.createElement('div');sorts.className='sort';sorts.append(button('↑','',()=>move(index,-1),index===0),button('↓','',()=>move(index,1),index===items.length-1));head.append(names,sorts);const actions=document.createElement('div');actions.className='actions';actions.append(button('✂ 切り抜く','button tiny',()=>openEditor(item.id)),button('⇢ 後ろ全部に適用','button tiny batchButton',()=>applyCropToFollowing(item.id),index===items.length-1),button('削除','button tiny danger',()=>remove(item.id)));content.append(head,actions);card.append(thumb,content);elements.photos.append(card);});elements.count.textContent=`（${items.length}枚）`;elements.clear.disabled=elements.export.disabled=elements.share.disabled=items.length===0;elements.addText.disabled=items.length===0;}
+function getBatchSize(){
+ const num=Number(elements.batchCount.value);
+ return Number.isInteger(num)?Math.max(1,Math.min(100,num)):5;
+}
+function getBatchGroups(){
+ const size=getBatchSize(),out=[];
+ for(let k=0;k<items.length;k+=size){
+  const group=items.slice(k,k+size);
+  if(group.length<size&&!elements.batchRemainder.checked)break;
+  out.push(group);
+ }
+ return out;
+}
+function refreshBatchControls(){
+ const active=isBatchMode(),groups=active?getBatchGroups():[];
+ elements.batchControls.hidden=!active;
+ elements.horizontalTab.disabled=active;
+ elements.batchExport.disabled=batchBusy||!active||!groups.length;
+ elements.batchToggle.disabled=batchBusy;
+ elements.batchCount.disabled=batchBusy;
+ elements.batchRemainder.disabled=batchBusy;
+ const select=elements.batchCropSource,prior=select.value;
+ select.replaceChildren(...items.map((it,i)=>new Option(`${i+1}枚目：${it.name}`,String(it.id))));
+ if(items.some(it=>String(it.id)===prior))select.value=prior;
+ elements.batchApplyAll.disabled=batchBusy||!active||items.length<2;
+ elements.batchApplyGroup.disabled=batchBusy||!active||groups.length===0;
+ elements.export.hidden=active;elements.share.hidden=active;elements.size.hidden=active;
+ if(active){
+  const included=groups.reduce((sum,g)=>sum+g.length,0),skipped=items.length-included;
+  elements.batchSummary.textContent=items.length?`全${items.length}枚 → ${groups.length}個のPNGをZIP保存${skipped?`（末尾${skipped}枚は対象外）`:''}。`: '写真を追加すると分割数を表示します。';
+ }
+}
+function applyBatchCrop(kind){
+ if(!isBatchMode()||batchBusy)return;
+ const source=items.find(it=>String(it.id)===elements.batchCropSource.value);
+ if(!source)return;
+ const group=getBatchGroups().find(g=>g.includes(source));
+ if(kind==='group'&&!group){status('この写真は出力対象外です。端数を含める設定にしてください。');return;}
+ const targets=(kind==='all'?items:group).filter(it=>it.id!==source.id);
+ if(!targets.length){status('適用先の写真がありません。');return;}
+ const label=kind==='all'?'全画像':`同じグループ（${group.length}枚）`;
+ if(!window.confirm(`「${source.name}」の切り抜き割合を${label}へコピーします。既存のトリミング設定は上書きされます。実行しますか？`))return;
+ for(const it of targets)it.crop=copyCrop(source.crop);
+ render();
+ status(`${targets.length}枚に切り抜き設定を反映しました。`,true);
+}
+function renderPhotos(){
+ elements.photos.replaceChildren();
+ const batch=isBatchMode(),size=getBatchSize(),groups=batch?getBatchGroups():[];
+ const included=groups.reduce((n,g)=>n+g.length,0);
+ items.forEach((item,index)=>{
+  const card=document.createElement('div');card.className='item';
+  const thumb=document.createElement('div');thumb.className='thumb';
+  const canvas=document.createElement('canvas');buildThumb(canvas,item);thumb.append(canvas);
+  const content=document.createElement('div');const head=document.createElement('div');head.className='itemhead';
+  const names=document.createElement('div');const title=document.createElement('div');title.className='fname';
+  const num=document.createElement('span');num.className='itemnum';num.textContent=index+1;
+  title.append(num,document.createTextNode(item.name));names.append(title);
+  const dims=getDims(item),details=document.createElement('div');details.className='meta';
+  details.textContent=`切り抜き後のサイズ：${dims.width} × ${dims.height}px`;
+  if(batch)details.textContent+=index<included?` / グループ${Math.floor(index/size)+1}`:' / ZIP出力対象外';
+  names.append(details);
+  if(isCropped(item.crop)){const badge=document.createElement('span');badge.className='cropBadge';badge.textContent='✓ トリミング済み';names.append(badge);}
+  const sorts=document.createElement('div');sorts.className='sort';
+  sorts.append(button('↑','',()=>move(index,-1),index===0||batchBusy),button('↓','',()=>move(index,1),index===items.length-1||batchBusy));
+  head.append(names,sorts);
+  const actions=document.createElement('div');actions.className='actions';
+  actions.append(button('✂ 切り抜く','button tiny',()=>openEditor(item.id),batchBusy),button('⇢ 後ろ全部に適用','button tiny batchButton',()=>applyCropToFollowing(item.id),index===items.length-1||batchBusy),button('削除','button tiny danger',()=>remove(item.id),batchBusy));
+  content.append(head,actions);card.append(thumb,content);elements.photos.append(card);
+ });
+ elements.count.textContent=`（${items.length}枚）`;
+ elements.clear.disabled=elements.export.disabled=elements.share.disabled=items.length===0||batchBusy;
+ elements.addText.disabled=items.length===0||batchBusy;
+ refreshBatchControls();
+}
 function buildPreview(){
- elements.preview.replaceChildren();const has=items.length>0,horizontal=direction==='horizontal';
+ elements.preview.replaceChildren();
+ const batch=isBatchMode(),groups=batch?getBatchGroups():null;
+ const show=batch?(groups[0]||[]):items;
+ const has=show.length>0,horizontal=direction==='horizontal';
  elements.empty.hidden=has;elements.previewScroll.hidden=!has;
  elements.previewScroll.classList.toggle('horizontal',horizontal);
  elements.preview.classList.toggle('horizontal',horizontal);
- elements.previewCount.textContent=has?`全${items.length}枚を${horizontal?'横':'縦'}方向に表示`:'自動プレビュー';
- elements.previewHint.textContent=horizontal?'画像は左から右の順番です。プレビューを左右にスクロールすると全枚数を確認できます。保存時は指定した高さで出力します。':'プレビューは縦方向に全画像を表示しています。保存時には指定した横幅で出力します。';
+ elements.previewCount.textContent=has?(batch?`グループ1：${show.length}枚を表示（全${groups.length}グループ）`:`全${items.length}枚を${horizontal?'横':'縦'}方向に表示`):'自動プレビュー';
+ elements.previewHint.textContent=batch?'先頭グループの完成例です。保存時には各グループを同じ設定でPNGにし、ZIPへまとめます。文字入れも各グループに適用します。':(horizontal?'画像は左から右の順番です。プレビューを左右にスクロールすると全枚数を確認できます。保存時は指定した高さで出力します。':'プレビューは縦方向に全画像を表示しています。保存時には指定した横幅で出力します。');
  if(!has){elements.size.textContent='画像を追加すると保存できます';return;}
  const gap=Number(elements.gap.value),previewCross=horizontal?(window.matchMedia('(max-width:790px)').matches?170:190):320;
- items.forEach((item,index)=>{
+ show.forEach((item,index)=>{
   const dims=getDims(item);
   const width=horizontal?Math.max(1,Math.round(previewCross*dims.width/dims.height)):previewCross;
   const height=horizontal?previewCross:Math.max(1,Math.round(previewCross*dims.height/dims.width));
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');if(ctx)drawCrop(ctx,item.image,item.crop,0,0,width,height);
   elements.preview.append(canvas);
-  if(index<items.length-1&&gap){const bar=document.createElement('div');bar.className='previewSpacer';
+  if(index<show.length-1&&gap){
+   const bar=document.createElement('div');bar.className='previewSpacer';
    const px=Math.max(1,Math.round(gap*previewCross/Number(elements.width.value)));
-   if(horizontal){bar.style.width=`${px}px`;}else{bar.style.height=`${px}px`;}
+   if(horizontal)bar.style.width=`${px}px`;else bar.style.height=`${px}px`;
    elements.preview.append(bar);
   }
  });
- const plan=outputDimensions();elements.size.textContent=`保存予定：${plan.width.toLocaleString()} × ${plan.height.toLocaleString()}px`;elements.preview.append(elements.textOverlay);renderTextOverlays();
+ const plan=outputDimensions(show);
+ elements.size.textContent=`保存予定：${plan.width.toLocaleString()} × ${plan.height.toLocaleString()}px${batch?'（先頭グループ）':''}`;
+ elements.preview.append(elements.textOverlay);renderTextOverlays();
 }
 function render(){invalidateOutput();renderPhotos();buildPreview();}
 function setDirection(next){
  if(next===direction||!['vertical','horizontal'].includes(next))return;
+  if(next==='horizontal'&&isBatchMode()){status('自動分割モードは縦方向のみ対応しています。横つなぎにするには自動分割をOFFにしてください。');return;}
  if(direction==='vertical')verticalSize=Number(elements.width.value);else horizontalSize=Number(elements.width.value);
  direction=next;
  const horizontal=next==='horizontal';
@@ -320,27 +451,160 @@ function applyCropToFollowing(id){
 }
 function move(i,delta){const j=i+delta;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];render();status('並び順を変更しました。',true);}
 function remove(id){const i=items.findIndex(it=>it.id===id);if(i<0)return;URL.revokeObjectURL(items[i].url);items.splice(i,1);render();status('写真を削除しました。',true);}
-async function loadImage(file){const url=URL.createObjectURL(file);const img=new Image();img.src=url;try{if(img.decode)await img.decode();else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});if(!img.naturalWidth||!img.naturalHeight)throw Error('画像を読み取れません');return {url,image:img};}catch(e){URL.revokeObjectURL(url);throw e;}}
-async function addFiles(files){const candidates=Array.from(files||[]).filter(f=>f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(f.name));if(!candidates.length){status('画像ファイルを選択してください。');return;}status(`${candidates.length}枚を読み込み中…`);let errors=[];for(const file of candidates){try{const loaded=await loadImage(file);items.push({id:nextId++,name:file.name,...loaded,crop:fullCrop()});}catch(e){errors.push(file.name);}}render();status(errors.length?`読み込めない画像がありました：${errors.join('、')}（別の画像形式でお試しください）`:`${candidates.length}枚の写真を追加しました。`,errors.length===0);elements.input.value='';}
-function itemLength(item,cross){return direction==='vertical'?Math.max(1,Math.round(cross*item.image.naturalHeight*item.crop.h/(item.image.naturalWidth*item.crop.w))):Math.max(1,Math.round(cross*item.image.naturalWidth*item.crop.w/(item.image.naturalHeight*item.crop.h)));}
-function outputDimensions(){const cross=Number(elements.width.value),gap=Number(elements.gap.value),total=items.reduce((sum,it)=>sum+itemLength(it,cross),0)+gap*Math.max(0,items.length-1);return direction==='vertical'?{width:cross,height:total,gap}:{width:total,height:cross,gap};}
+function decodeImage(url){
+ return new Promise((resolve,reject)=>{
+  const image=new Image();
+  image.onload=()=>resolve(image);
+  image.onerror=()=>{image.src='';reject(Error('画像を読み込めませんでした'));};
+  image.src=url;
+ });
+}
+async function loadImage(file){
+ const url=URL.createObjectURL(file);
+ try{
+  const img=await decodeImage(url);
+  const sourceWidth=img.naturalWidth,sourceHeight=img.naturalHeight;
+  if(!sourceWidth||!sourceHeight)throw Error('画像を読み取れません');
+  const scale=Math.min(1,480/Math.max(sourceWidth,sourceHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw Error('プレビューを作成できませんでした');
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  img.src='';
+  return {url,image:canvas,sourceWidth,sourceHeight};
+ }catch(e){URL.revokeObjectURL(url);throw e;}
+}
+async function addFiles(files){
+ if(batchBusy)return;
+ const candidates=Array.from(files||[]).filter(f=>f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(f.name));
+ if(!candidates.length){status('画像ファイルを選択してください。');return;}
+ status(`${candidates.length}枚を読み込み中…`);
+ const errors=[];
+ for(let k=0;k<candidates.length;k++){
+  const file=candidates[k];
+  try{const loaded=await loadImage(file);items.push({id:nextId++,name:file.name,...loaded,crop:fullCrop()});}
+  catch(e){errors.push(file.name);}
+  if(k%10===9)status(`${k+1}/${candidates.length}枚を読み込み中…`);
+ }
+ if(items.length>25&&!isBatchMode()){
+  elements.batchToggle.checked=true;
+  if(direction!=='vertical')setDirection('vertical');
+ }
+ render();
+ status(errors.length?`読み込めない画像：${errors.slice(0,4).join('、')}${errors.length>4?' ほか':''}（別形式をお試しください）`:`${candidates.length}枚を追加しました。${items.length>25?'多数の写真のため自動分割をONにしました。':''}`,errors.length===0);
+ elements.input.value='';
+}
+function itemLength(item,cross){
+ return direction==='vertical'?Math.max(1,Math.round(cross*item.sourceHeight*item.crop.h/(item.sourceWidth*item.crop.w))):Math.max(1,Math.round(cross*item.sourceWidth*item.crop.w/(item.sourceHeight*item.crop.h)));
+}
+function outputDimensions(selected=items){
+ const cross=Number(elements.width.value),gap=Number(elements.gap.value);
+ const total=selected.reduce((sum,it)=>sum+itemLength(it,cross),0)+gap*Math.max(0,selected.length-1);
+ return direction==='vertical'?{width:cross,height:total,gap}:{width:total,height:cross,gap};
+}
 function makeFilename(){const now=new Date();const day=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;return `${direction==='vertical'?'たてつなぎ':'よこつなぎ'}_${day}.png`;}
-async function preparePNG(){
- if(outputBlob)return outputBlob;
- if(!items.length)throw Error('写真を追加してください');
- const {width,height,gap}=outputDimensions();
- if(width>16000||height>16000||width*height>24000000)throw Error('画像が大きすぎます。出力サイズを小さくするか、画像を減らしてください（上限：縦横16,000px・2,400万画素）');
- const version=outputVersion,canvas=document.createElement('canvas');
+async function renderPNGGroup(selected,version){
+ if(!selected.length)throw Error('写真を追加してください');
+ const {width,height,gap}=outputDimensions(selected);
+ if(width>16000||height>16000||width*height>24000000)throw Error('グループ画像が大きすぎます。グループ枚数・出力サイズを小さくしてください（縦横16,000px・2,400万画素以内）');
+ const canvas=document.createElement('canvas');
  try{
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('画像処理機能を利用できません');
   ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  let pos=0;for(const item of items){if(direction==='vertical'){const h=itemLength(item,width);drawCrop(ctx,item.image,item.crop,0,pos,width,h);pos+=h+gap;}else{const w=itemLength(item,height);drawCrop(ctx,item.image,item.crop,pos,0,w,height);pos+=w+gap;}}
-   drawTextLayers(ctx,width,height);
+  let pos=0;
+  for(const item of selected){
+   if(version!==outputVersion)throw Error('画像の作成中に設定が変更されました。もう一度実行してください');
+   const full=await decodeImage(item.url);
+   try{
+    if(direction==='vertical'){const h=itemLength(item,width);drawCrop(ctx,full,item.crop,0,pos,width,h);pos+=h+gap;}
+    else{const w=itemLength(item,height);drawCrop(ctx,full,item.crop,pos,0,w,height);pos+=w+gap;}
+   }finally{full.src='';}
+  }
+  drawTextLayers(ctx,width,height);
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNGを作成できませんでした')),'image/png'));
-  if(version!==outputVersion)throw Error('画像の作成中に編集内容が変更されました。もう一度実行してください');
-  outputBlob=blob;outputFilename=makeFilename();return blob;
+  if(version!==outputVersion)throw Error('画像の作成中に設定が変更されました。もう一度実行してください');
+  return blob;
  }finally{canvas.width=0;canvas.height=0;}
+}
+async function preparePNG(){
+ if(outputBlob)return outputBlob;
+ const version=outputVersion;
+ const blob=await renderPNGGroup(items,version);
+ outputBlob=blob;outputFilename=makeFilename();return blob;
+}
+function createZipWriter(){
+ const parts=[],central=[];
+ let offset=0,count=0;
+ const table=new Uint32Array(256);
+ for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[i]=c>>>0;}
+ function crc32(bytes){let crc=0xffffffff;for(const x of bytes)crc=table[(crc^x)&255]^(crc>>>8);return (crc^0xffffffff)>>>0;}
+ function dosTime(){const d=new Date(),year=Math.max(1980,Math.min(2107,d.getFullYear()));return {t:(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),d:((year-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()};}
+ return {
+  async add(name,blob){
+   if(count>=65535)throw Error('ZIPに含められるファイル数を超えました');
+   const nameBytes=new TextEncoder().encode(name);
+   if(nameBytes.length>65535||blob.size>=0xffffffff)throw Error('ZIPの形式上限を超えました');
+   const bytes=new Uint8Array(await blob.arrayBuffer()),crc=crc32(bytes),size=blob.size,dt=dosTime();
+   if(offset+30+nameBytes.length+size>=0xffffffff)throw Error('ZIPが4GBを超えます');
+   const local=new Uint8Array(30+nameBytes.length),v=new DataView(local.buffer);
+   v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);
+   v.setUint16(10,dt.t,true);v.setUint16(12,dt.d,true);v.setUint32(14,crc,true);
+   v.setUint32(18,size,true);v.setUint32(22,size,true);v.setUint16(26,nameBytes.length,true);
+   local.set(nameBytes,30);
+   const cd=new Uint8Array(46+nameBytes.length),cv=new DataView(cd.buffer);
+   cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+   cv.setUint16(8,0x0800,true);cv.setUint16(12,dt.t,true);cv.setUint16(14,dt.d,true);
+   cv.setUint32(16,crc,true);cv.setUint32(20,size,true);cv.setUint32(24,size,true);
+   cv.setUint16(28,nameBytes.length,true);cv.setUint32(42,offset,true);
+   cd.set(nameBytes,46);
+   parts.push(local,blob);central.push(cd);offset+=local.length+size;count++;
+  },
+  finish(){
+   const centralSize=central.reduce((sum,p)=>sum+p.length,0);
+   if(offset+centralSize+22>=0xffffffff)throw Error('ZIPが4GBを超えます');
+   const end=new Uint8Array(22),v=new DataView(end.buffer);
+   v.setUint32(0,0x06054b50,true);v.setUint16(8,count,true);v.setUint16(10,count,true);
+   v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
+   return new Blob([...parts,...central,end],{type:'application/zip'});
+  },
+  get size(){return offset;}
+ };
+}
+function downloadZIP(){
+ if(!zipBlob)return;
+ const href=URL.createObjectURL(zipBlob),a=document.createElement('a');
+ a.href=href;a.download=zipFilename;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(href),120000);
+ status(`ZIP（約${(zipBlob.size/1024/1024).toFixed(1)}MB）を保存します。iPhoneは「ファイル」アプリのダウンロード欄を確認してください。`,true);
+}
+async function exportZIP(){
+ if(batchBusy||!isBatchMode()||!items.length)return;
+ const groups=getBatchGroups();if(!groups.length){status('保存対象がありません。端数を含めるか、グループ枚数を変更してください。');return;}
+ const version=outputVersion;
+ batchBusy=true;zipBlob=null;zipFilename='';elements.batchDownload.hidden=true;
+ refreshBatchControls();elements.export.disabled=elements.share.disabled=elements.clear.disabled=true;
+ status(`${groups.length}グループを処理します…`);
+ try{
+  const writer=createZipWriter();
+  const date=makeFilename().replace(/^[^_]+_/,'').replace(/\.png$/,'');
+  const digits=Math.max(2,String(groups.length).length);
+  for(let i=0;i<groups.length;i++){
+   if(outputVersion!==version)throw Error('処理中に編集内容が変わりました');
+   const blob=await renderPNGGroup(groups[i],version);
+   if(writer.size+blob.size>300*1024*1024)throw Error('ZIPが300MBを超えるため中止しました。出力サイズまたは写真枚数を減らしてください');
+   const name=`たてつなぎ_${date}_${String(i+1).padStart(digits,'0')}.png`;
+   await writer.add(name,blob);
+   status(`ZIPを作成中：${i+1} / ${groups.length}グループ（${groups[i].length}枚）`);
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(outputVersion!==version)throw Error('処理中に編集内容が変わりました');
+  zipBlob=writer.finish();zipFilename=`たてつなぎ_${date}_${groups.length}グループ.zip`;
+  elements.batchDownload.hidden=false;
+  downloadZIP();
+ }catch(e){zipBlob=null;zipFilename='';elements.batchDownload.hidden=true;status(`ZIPを作成できませんでした：${e.message}`);}
+ finally{batchBusy=false;renderPhotos();}
 }
 async function exportPNG(){
  if(!items.length)return;
@@ -477,6 +741,22 @@ $('reusePreviousCrop').addEventListener('click',reusePreviousCrop);
  });
 });
 elements.stage.addEventListener('pointerdown',pointerDown);elements.stage.addEventListener('pointermove',pointerMove);elements.stage.addEventListener('pointerup',pointerUp);elements.stage.addEventListener('pointercancel',pointerUp);
+
+
+elements.batchToggle.addEventListener('change',()=>{
+ if(isBatchMode()&&direction!=='vertical')setDirection('vertical');
+ render();
+ status(isBatchMode()?'自動分割（縦つなぎ）をONにしました。':'通常の連結モードに戻しました。',true);
+});
+elements.batchCount.addEventListener('change',()=>{
+ elements.batchCount.value=String(getBatchSize());render();
+});
+elements.batchRemainder.addEventListener('change',()=>render());
+elements.batchCropSource.addEventListener('change',()=>refreshBatchControls());
+elements.batchApplyAll.addEventListener('click',()=>applyBatchCrop('all'));
+elements.batchApplyGroup.addEventListener('click',()=>applyBatchCrop('group'));
+elements.batchExport.addEventListener('click',exportZIP);
+elements.batchDownload.addEventListener('click',downloadZIP);
 
 elements.addText.addEventListener('click',addText);
 elements.deleteText.addEventListener('click',removeText);
