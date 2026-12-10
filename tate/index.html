@@ -125,6 +125,15 @@ html,body,.page{touch-action:manipulation}
 .batchSummary{font-size:13px;line-height:1.65;color:#255b57;font-weight:700;margin:14px 0 9px;overflow-wrap:anywhere}
 #batchControls .hint{margin:7px 0 0}
 @media(max-width:790px){.batchSettings{padding:12px}.batchExportActions .button{flex:1 1 135px}.batchCropActions .button{flex:1 1 120px}#batchCount{font-size:16px}}
+
+.batchNameField{margin:0 0 16px}.batchNameField input{font-size:16px}.batchNameField .hint{margin:6px 0 0}
+.batchPreviewNav{margin:0 0 14px;padding:12px;background:#f4f9f8;border:1px solid #dbe9e5;border-radius:12px}
+.batchPreviewControls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}
+.batchPreviewControls label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;min-width:0}
+.batchPreviewControls select{background:white;border:1px solid #cfdedd;border-radius:9px;padding:9px 7px;font:inherit;font-size:16px;width:100%;min-width:0}
+.batchPreviewControls button{min-height:43px;white-space:nowrap}
+.batchPreviewRange{font-size:12px;color:#456b66;margin:8px 0 0;text-align:center}
+@media(max-width:790px){.batchPreviewNav{padding:9px}.batchPreviewControls{gap:5px}.batchPreviewControls button{padding:7px 8px;min-width:60px}.batchPreviewControls select{padding:7px 4px}}
 </style>
 </head>
 <body>
@@ -148,6 +157,7 @@ html,body,.page{touch-action:manipulation}
         <div class="field"><label for="batchCount">1グループの写真枚数</label><input id="batchCount" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>
         <div class="field batchCheck"><label><input id="batchRemainder" type="checkbox" checked>最後の端数も作成</label></div>
       </div>
+      <div class="field batchNameField"><label for="batchBaseName">保存ファイル名（ZIP・PNG共通）</label><input id="batchBaseName" type="text" maxlength="80" placeholder="例：資料整理_12月" autocomplete="off"><p class="hint">例：「資料整理」→ 資料整理.zip と 資料整理_01.png。空欄なら日付入りの名前にします。</p></div>
       <div class="batchCropTools">
         <label for="batchCropSource">一括トリミングの適用元</label>
         <select id="batchCropSource" aria-label="一括適用する写真"></select>
@@ -159,12 +169,12 @@ html,body,.page{touch-action:manipulation}
       </div>
       <p class="batchSummary" id="batchSummary">写真を追加すると分割数を表示します。</p>
       <div class="batchExportActions"><button class="button primary" id="batchExport" type="button" disabled>ZIPを作成する</button><button class="button" id="batchDownload" type="button" hidden>作成済みZIPを保存</button></div>
-      <p class="hint">ZIP内のPNGは連番です。iPhoneでは「ファイル」アプリのダウンロードに保存できます。文字入れは各グループの同じ位置に反映します。大容量の処理は端末の空きメモリに左右されます。</p>
+      <p class="hint">ZIP内のPNGは指定名＋連番です。iPhoneでは「ファイル」アプリのダウンロードに保存できます。文字入れは各グループの同じ位置に反映します。大容量の処理は端末の空きメモリに左右されます。</p>
     </div>
    </div>
    <div class="exportbox"><div class="exportActions"><button class="button primary" id="shareBtn" type="button" disabled>共有メニューを開く</button><button class="button" id="exportBtn" type="button" disabled>PNGをダウンロード</button></div><p class="muted" id="sizeInfo">画像を追加すると保存できます</p></div><p class="state" id="status" role="status"></p></div>
 </section>
-<aside class="panel previewPanel"><div class="sectiontop"><h2>完成イメージ</h2><span class="muted" id="previewCount">自動プレビュー</span></div><div class="textTools">
+<aside class="panel previewPanel"><div class="sectiontop"><h2>完成イメージ</h2><span class="muted" id="previewCount">自動プレビュー</span></div><div class="batchPreviewNav" id="previewGroupNav" hidden><div class="batchPreviewControls"><button class="button tiny" id="previewGroupPrev" type="button">← 前へ</button><label for="previewGroupSelect">プレビューするグループ<select id="previewGroupSelect"></select></label><button class="button tiny" id="previewGroupNext" type="button">次へ →</button></div><p id="previewGroupRange" class="batchPreviewRange"></p></div><div class="textTools">
 <div class="textToolHead"><h3>④ 完成画像に文字を入れる</h3><button class="button tiny" type="button" id="addText" disabled>＋ 文字を追加</button></div>
 <div id="textEditor" hidden>
 <p class="hint">プレビュー上の文字を指で動かして位置を変更できます。文字はPNGにも反映されます。</p>
@@ -190,12 +200,13 @@ html,body,.page{touch-action:manipulation}
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const elements={input:$('fileInput'),drop:$('dropZone'),photos:$('photos'),preview:$('previewStack'),empty:$('previewEmpty'),previewScroll:$('previewScroll'),previewHint:$('previewHint'),dimensionLabel:$('dimensionLabel'),verticalTab:$('modeVertical'),horizontalTab:$('modeHorizontal'),count:$('countLabel'),clear:$('clearBtn'),export:$('exportBtn'),share:$('shareBtn'),previewCount:$('previewCount'),status:$('status'),size:$('sizeInfo'),width:$('widthSelect'),gap:$('gapInput'),modal:$('editorModal'),stage:$('editorStage'),box:$('cropBox'),editorImage:$('editorImage'),textOverlay:$('textOverlay'),addText:$('addText'),textEditor:$('textEditor'),textSelect:$('textSelect'),textContent:$('textContent'),textFont:$('textFont'),textSize:$('textSize'),textColor:$('textColor'),textStroke:$('textStroke'),textOutline:$('textOutline'),deleteText:$('deleteText'),batchToggle:$('batchToggle'),batchControls:$('batchControls'),batchCount:$('batchCount'),batchRemainder:$('batchRemainder'),batchCropSource:$('batchCropSource'),batchApplyAll:$('batchApplyAll'),batchApplyGroup:$('batchApplyGroup'),batchSummary:$('batchSummary'),batchExport:$('batchExport'),batchDownload:$('batchDownload')};
+const elements={input:$('fileInput'),drop:$('dropZone'),photos:$('photos'),preview:$('previewStack'),empty:$('previewEmpty'),previewScroll:$('previewScroll'),previewHint:$('previewHint'),dimensionLabel:$('dimensionLabel'),verticalTab:$('modeVertical'),horizontalTab:$('modeHorizontal'),count:$('countLabel'),clear:$('clearBtn'),export:$('exportBtn'),share:$('shareBtn'),previewCount:$('previewCount'),status:$('status'),size:$('sizeInfo'),width:$('widthSelect'),gap:$('gapInput'),modal:$('editorModal'),stage:$('editorStage'),box:$('cropBox'),editorImage:$('editorImage'),textOverlay:$('textOverlay'),addText:$('addText'),textEditor:$('textEditor'),textSelect:$('textSelect'),textContent:$('textContent'),textFont:$('textFont'),textSize:$('textSize'),textColor:$('textColor'),textStroke:$('textStroke'),textOutline:$('textOutline'),deleteText:$('deleteText'),batchToggle:$('batchToggle'),batchControls:$('batchControls'),batchCount:$('batchCount'),batchRemainder:$('batchRemainder'),batchCropSource:$('batchCropSource'),batchApplyAll:$('batchApplyAll'),batchApplyGroup:$('batchApplyGroup'),batchSummary:$('batchSummary'),batchExport:$('batchExport'),batchDownload:$('batchDownload'),batchBaseName:$('batchBaseName'),previewGroupNav:$('previewGroupNav'),previewGroupPrev:$('previewGroupPrev'),previewGroupSelect:$('previewGroupSelect'),previewGroupNext:$('previewGroupNext'),previewGroupRange:$('previewGroupRange')};
 let items=[],nextId=1,activeId=null,draft=null,pointer=null,lastFocus=null;
 let direction='vertical',verticalSize=1080,horizontalSize=540;
 let outputBlob=null,outputFilename='',outputVersion=0;
 let textLayers=[],nextTextId=1,activeTextId=null,textDrag=null;
 let zipBlob=null,zipFilename='',batchBusy=false;
+let previewGroupIndex=0;
 const isBatchMode=()=>elements.batchToggle.checked;
 function invalidateOutput(){
  outputVersion++;outputBlob=null;outputFilename='';zipBlob=null;zipFilename='';
@@ -282,7 +293,7 @@ function removeText(){
 function renderTextOverlays(){
  const overlay=elements.textOverlay;overlay.replaceChildren();
  if(!items.length||!textLayers.length||!overlay.isConnected)return;
- const {width,height}=outputDimensions(isBatchMode()?(getBatchGroups()[0]||[]):items),rect=overlay.getBoundingClientRect();
+ const {width,height}=outputDimensions(isBatchMode()?(getBatchGroups()[previewGroupIndex]||[]):items),rect=overlay.getBoundingClientRect();
  if(!rect.width||!rect.height||!width||!height)return;
  const scale=direction==='vertical'?rect.width/width:rect.height/height;
  for(const t of textLayers){
@@ -332,6 +343,35 @@ function getBatchGroups(){
  }
  return out;
 }
+
+function fallbackBatchName(){
+ const d=new Date();
+ return 'たてつなぎ_'+[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function normalizedBatchName(raw){
+ let name=String(raw||'').trim().replace(/\.(?:zip|png)$/i,'');
+ name=name.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').replace(/[.\s]+$/g,'').trim();
+ name=Array.from(name).slice(0,60).join('').replace(/[.\s]+$/g,'');
+ if(!name)return fallbackBatchName();
+ if(/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name))name='_'+name;
+ return name;
+}
+function syncPreviewGroupNav(groups){
+ const active=isBatchMode(),total=groups.length;
+ elements.previewGroupNav.hidden=!active||!total;
+ if(!active||!total){previewGroupIndex=0;return;}
+ previewGroupIndex=clamp(previewGroupIndex,0,total-1);
+ const size=getBatchSize();
+ elements.previewGroupSelect.replaceChildren(...groups.map((g,i)=>{
+  const first=i*size+1;
+  return new Option('組'+(i+1)+'：'+first+'〜'+(first+g.length-1)+'枚目',String(i));
+ }));
+ elements.previewGroupSelect.value=String(previewGroupIndex);
+ elements.previewGroupPrev.disabled=previewGroupIndex===0;
+ elements.previewGroupNext.disabled=previewGroupIndex===total-1;
+ const first=previewGroupIndex*size+1;
+ elements.previewGroupRange.textContent='グループ '+(previewGroupIndex+1)+' / '+total+'（写真 '+first+'〜'+(first+groups[previewGroupIndex].length-1)+'枚目）';
+}
 function refreshBatchControls(){
  const active=isBatchMode(),groups=active?getBatchGroups():[];
  elements.batchControls.hidden=!active;
@@ -339,6 +379,7 @@ function refreshBatchControls(){
  elements.batchExport.disabled=batchBusy||!active||!groups.length;
  elements.batchToggle.disabled=batchBusy;
  elements.batchCount.disabled=batchBusy;
+  elements.batchBaseName.disabled=batchBusy;
  elements.batchRemainder.disabled=batchBusy;
  const select=elements.batchCropSource,prior=select.value;
  select.replaceChildren(...items.map((it,i)=>new Option(`${i+1}枚目：${it.name}`,String(it.id))));
@@ -397,13 +438,14 @@ function renderPhotos(){
 function buildPreview(){
  elements.preview.replaceChildren();
  const batch=isBatchMode(),groups=batch?getBatchGroups():null;
- const show=batch?(groups[0]||[]):items;
+ syncPreviewGroupNav(groups||[]);
+ const show=batch?(groups[previewGroupIndex]||[]):items;
  const has=show.length>0,horizontal=direction==='horizontal';
  elements.empty.hidden=has;elements.previewScroll.hidden=!has;
  elements.previewScroll.classList.toggle('horizontal',horizontal);
  elements.preview.classList.toggle('horizontal',horizontal);
- elements.previewCount.textContent=has?(batch?`グループ1：${show.length}枚を表示（全${groups.length}グループ）`:`全${items.length}枚を${horizontal?'横':'縦'}方向に表示`):'自動プレビュー';
- elements.previewHint.textContent=batch?'先頭グループの完成例です。保存時には各グループを同じ設定でPNGにし、ZIPへまとめます。文字入れも各グループに適用します。':(horizontal?'画像は左から右の順番です。プレビューを左右にスクロールすると全枚数を確認できます。保存時は指定した高さで出力します。':'プレビューは縦方向に全画像を表示しています。保存時には指定した横幅で出力します。');
+ elements.previewCount.textContent=has?(batch?`グループ${previewGroupIndex+1}：${show.length}枚を表示（全${groups.length}グループ）`:`全${items.length}枚を${horizontal?'横':'縦'}方向に表示`):'自動プレビュー';
+ elements.previewHint.textContent=batch?'選択したグループの完成例です。保存時には各グループを同じ設定でPNGにし、ZIPへまとめます。文字入れも各グループに適用します。':(horizontal?'画像は左から右の順番です。プレビューを左右にスクロールすると全枚数を確認できます。保存時は指定した高さで出力します。':'プレビューは縦方向に全画像を表示しています。保存時には指定した横幅で出力します。');
  if(!has){elements.size.textContent='画像を追加すると保存できます';return;}
  const gap=Number(elements.gap.value),previewCross=horizontal?(window.matchMedia('(max-width:790px)').matches?170:190):320;
  show.forEach((item,index)=>{
@@ -421,7 +463,7 @@ function buildPreview(){
   }
  });
  const plan=outputDimensions(show);
- elements.size.textContent=`保存予定：${plan.width.toLocaleString()} × ${plan.height.toLocaleString()}px${batch?'（先頭グループ）':''}`;
+ elements.size.textContent=`保存予定：${plan.width.toLocaleString()} × ${plan.height.toLocaleString()}px${batch?'（表示中グループ）':''}`;
  elements.preview.append(elements.textOverlay);renderTextOverlays();
 }
 function render(){invalidateOutput();renderPhotos();buildPreview();}
@@ -588,19 +630,19 @@ async function exportZIP(){
  status(`${groups.length}グループを処理します…`);
  try{
   const writer=createZipWriter();
-  const date=makeFilename().replace(/^[^_]+_/,'').replace(/\.png$/,'');
+   const baseName=normalizedBatchName(elements.batchBaseName.value);
   const digits=Math.max(2,String(groups.length).length);
   for(let i=0;i<groups.length;i++){
    if(outputVersion!==version)throw Error('処理中に編集内容が変わりました');
    const blob=await renderPNGGroup(groups[i],version);
    if(writer.size+blob.size>300*1024*1024)throw Error('ZIPが300MBを超えるため中止しました。出力サイズまたは写真枚数を減らしてください');
-   const name=`たてつなぎ_${date}_${String(i+1).padStart(digits,'0')}.png`;
+   const name=`${baseName}_${String(i+1).padStart(digits,'0')}.png`;
    await writer.add(name,blob);
    status(`ZIPを作成中：${i+1} / ${groups.length}グループ（${groups[i].length}枚）`);
    await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(outputVersion!==version)throw Error('処理中に編集内容が変わりました');
-  zipBlob=writer.finish();zipFilename=`たてつなぎ_${date}_${groups.length}グループ.zip`;
+  zipBlob=writer.finish();zipFilename=`${baseName}.zip`;
   elements.batchDownload.hidden=false;
   downloadZIP();
  }catch(e){zipBlob=null;zipFilename='';elements.batchDownload.hidden=true;status(`ZIPを作成できませんでした：${e.message}`);}
@@ -748,6 +790,11 @@ elements.batchToggle.addEventListener('change',()=>{
  render();
  status(isBatchMode()?'自動分割（縦つなぎ）をONにしました。':'通常の連結モードに戻しました。',true);
 });
+
+elements.batchBaseName.addEventListener('input',()=>invalidateOutput());
+elements.previewGroupPrev.addEventListener('click',()=>{if(previewGroupIndex>0){previewGroupIndex--;buildPreview();}});
+elements.previewGroupNext.addEventListener('click',()=>{if(previewGroupIndex<getBatchGroups().length-1){previewGroupIndex++;buildPreview();}});
+elements.previewGroupSelect.addEventListener('change',()=>{previewGroupIndex=clamp(Number(elements.previewGroupSelect.value)||0,0,Math.max(0,getBatchGroups().length-1));buildPreview();});
 elements.batchCount.addEventListener('change',()=>{
  elements.batchCount.value=String(getBatchSize());render();
 });
